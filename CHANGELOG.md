@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.8.0 — Activity: steps and distance (2026-11-26)
+
+- Home → Activity: today's steps so far, 7- and 30-day daily averages (today left out, days
+  without data not counted as zero), a 30-day chart and this year's daily average by month,
+  each with an average line. Tap a bar to read it; "See the numbers" lists the last 30 days.
+- The Log summary says "7,400 steps so far, 5.0 km, 46 min active" for the day shown.
+- Copy for Claude includes distance and active minutes next to steps.
+- Distance and active minutes come from the watch bridge v0.2.0 (and distance from Samsung exports).
+
 ## v0.7.0 — Paste a list of weigh-ins (2026-11-26)
 
 - The paste box (Log → Paste, formerly "Meal / labs") takes a `#weight v1` block: one weigh-in

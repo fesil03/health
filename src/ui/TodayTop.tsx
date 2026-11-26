@@ -1,5 +1,6 @@
 // Three ways to show "today" at the top of the Log screen. Chosen in Settings.
-import type { CoffeeData, HealthRecord, MealData, SleepData, StoolData, SymptomData, WaterData } from '../lib/model';
+import type { CoffeeData, HealthRecord, MealData, SleepData, StepsData, StoolData, SymptomData, WaterData } from '../lib/model';
+import { todayLocal } from '../lib/time';
 import { describeCheckin, type CheckinData } from '../lib/checkins';
 import type { Presets } from '../lib/presets';
 import { KIND_COLORS, Glyph, GlyphIcon } from './Glyphs';
@@ -37,6 +38,7 @@ export function TopSwitch({ value, onChange }: { value: TopStyle; onChange: (t: 
 interface Props {
   entries: HealthRecord[];
   sleep?: HealthRecord<SleepData>;
+  steps?: StepsData;
   presets: Presets;
   nowHours: number | null;
   day: string;
@@ -208,6 +210,13 @@ function Summary(p: Props) {
         )}
         {d.morning && <> {describeCheckin(d.morning.data)}.</>}
       </p>
+      {p.steps && (
+        <p data-testid="summary-steps">
+          <B>{p.steps.steps.toLocaleString('en-US')}</B> steps{p.day === todayLocal() ? ' so far' : ''}
+          {p.steps.distanceM != null && <>, {(p.steps.distanceM / 1000).toFixed(1)} km</>}
+          {p.steps.activeMin != null && <>, {p.steps.activeMin} min active</>}.
+        </p>
+      )}
       <p>
         {d.coffees.length ? (
           <>

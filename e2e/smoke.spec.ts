@@ -13,6 +13,7 @@ test('import, encrypted sync to a second device, reload keeps the key', async ({
   // Phone: empty state -> import fixtures -> preview -> save
   const phoneCtx = await browser.newContext();
   const phone = await device(phoneCtx, gh, outside);
+  await phone.clock.setFixedTime(new Date('2026-11-10T12:00:00+08:00')); // keeps the activity windows stable
   await phone.goto('./');
   await phone.getByRole('button', { name: 'Home', exact: true }).click();
   await expect(phone.getByText('No data yet')).toBeVisible();
@@ -28,6 +29,14 @@ test('import, encrypted sync to a second device, reload keeps the key', async ({
   await phone.getByRole('button', { name: 'See my data' }).click();
   await expect(phone.getByTestId('nights')).toContainText('00:47 → 10:40');
   await expect(phone.getByTestId('nights')).toContainText('88');
+
+  // Steps from the export (on the 6th the merged count wins over phone-only): Activity on Home
+  const activity = phone.getByRole('region', { name: 'Activity' });
+  await expect(activity.getByTestId('activity-tiles')).toContainText('Last 7 days7,2305.5 km a day'); // (5,468 + 8,992) / 2
+  await expect(activity.getByTestId('steps-30')).toContainText('5,468 steps');
+  await expect(activity.getByTestId('steps-30')).toContainText('4.2 km');
+  await activity.getByRole('button', { name: '2026 by month' }).click();
+  await expect(activity.getByTestId('steps-year')).toContainText('steps a day');
 
   // Phone: set up sync (creates the lock)
   await phone.getByRole('button', { name: 'Settings' }).click();

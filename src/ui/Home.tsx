@@ -4,6 +4,7 @@ import type { SleepData } from '../lib/model';
 import { KIND_LABELS } from '../lib/samsung/importer';
 import { runSync } from '../lib/syncClient';
 import { useSyncStatus, type Tab } from './App';
+import { Activity } from './Activity';
 import { AskClaude } from './AskClaude';
 import { ago, clock, hm, range, shortDay } from './format';
 
@@ -118,6 +119,8 @@ export function Home({ go }: { go: (t: Tab) => void }) {
             </section>
           )}
 
+          <Activity />
+
           <section className="section">
             <h2 className="h2">Your data</h2>
             <table className="w-full text-sm" data-testid="data-summary">
@@ -133,7 +136,6 @@ export function Home({ go }: { go: (t: Tab) => void }) {
                   ))}
               </tbody>
             </table>
-            <p className="mt-3 text-xs text-steel-dim">The Today screen and charts arrive in the next phases.</p>
           </section>
         </>
       )}
