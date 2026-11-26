@@ -1,5 +1,5 @@
-// Parsers for the blocks Claude writes in the chat: `#meal v1` and `#labs v1`.
-import type { HealthRecord, LabData, LabMarker, MealData } from './model';
+// Parsers for the blocks Claude writes in the chat: `#meal v1`, `#labs v1` and `#weight v1`.
+import type { BodyData, HealthRecord, LabData, LabMarker, MealData } from './model';
 import { dayOf } from './time';
 
 export interface ParsedMeal {
@@ -10,11 +10,18 @@ export interface ParsedLabs {
   date: string;
   data: LabData;
 }
+export interface ParsedWeight {
+  at: string;
+  data: BodyData;
+}
 export interface PasteResult {
   meals: ParsedMeal[];
   labs: ParsedLabs[];
+  weights: ParsedWeight[];
   errors: string[];
 }
+
+type Tag = 'meal' | 'labs' | 'weight';
 
 const num = (s: string | undefined): number | null => {
   if (!s) return null;
@@ -35,16 +42,38 @@ function parseTime(s: string | undefined): string | null {
   return `${m[1]}-${m[2]}-${m[3]}T${m[4].padStart(2, '0')}:${m[5]}:00`;
 }
 
-/** Splits text into blocks starting with #meal or #labs; tolerates code fences and full-width colons. */
-function blocks(text: string): { tag: 'meal' | 'labs'; lines: string[] }[] {
-  const out: { tag: 'meal' | 'labs'; lines: string[] }[] = [];
-  let cur: { tag: 'meal' | 'labs'; lines: string[] } | null = null;
+/**
+ * One weigh-in per line: "2026-09-03 08:12 | 72.4 | 18.5" (kg, then body fat %, which is optional).
+ * Also takes 2026/09/03, no time (filed at 08:00), "kg"/"%" units, decimal commas, and tabs or ";".
+ */
+function parseWeightLine(line: string): ParsedWeight | string | null {
+  const cells = line.split(/[|\t;]/).map((c) => c.trim()).filter(Boolean);
+  const d = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?/.exec(cells[0] ?? '');
+  if (!d) return /^(date|data|-+)/i.test(cells[0] ?? '') ? null : `Couldn't read the date in "${line}". Use YYYY-MM-DD.`;
+  const day = `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')}`;
+  const real = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(real.getTime()) || real.toISOString().slice(0, 10) !== day) return `"${cells[0]}" isn't a real date.`;
+  if (d[4] != null && (Number(d[4]) > 23 || Number(d[5]) > 59)) return `"${cells[0]}" isn't a real time.`;
+  const at = `${day}T${(d[4] ?? '08').padStart(2, '0')}:${d[5] ?? '00'}:00`;
+  // The weight may share the first cell with the date ("2026-09-03 08:12 72.4 kg")
+  const rest = [cells[0].slice(d[0].length), ...cells.slice(1)].map((c) => c.trim()).filter(Boolean);
+  const kg = num(rest[0]);
+  const fat = num(rest[1]);
+  if (kg == null || kg < 20 || kg > 300) return `No weight in kg found in "${line}".`;
+  if (fat != null && (fat < 2 || fat > 70)) return `Body fat ${fat}% in "${line}" looks wrong.`;
+  return { at, data: { kg, fatPct: fat } };
+}
+
+/** Splits text into blocks starting with #meal, #labs or #weight; tolerates code fences and full-width colons. */
+function blocks(text: string): { tag: Tag; lines: string[] }[] {
+  const out: { tag: Tag; lines: string[] }[] = [];
+  let cur: { tag: Tag; lines: string[] } | null = null;
   for (const raw of text.replace(/\r/g, '').split('\n')) {
     const line = raw.replace(/：/g, ':').trim();
     if (!line || line.startsWith('```')) continue;
-    const head = /^#(meal|labs)\b/i.exec(line);
+    const head = /^#(meal|labs|weight)\b/i.exec(line);
     if (head) {
-      cur = { tag: head[1].toLowerCase() as 'meal' | 'labs', lines: [] };
+      cur = { tag: head[1].toLowerCase() as Tag, lines: [] };
       out.push(cur);
     } else if (cur) cur.lines.push(line);
   }
@@ -65,10 +94,18 @@ function kv(lines: string[]): { map: Record<string, string>; rest: string[] } {
 const MEAL_KEYS = ['time', 'meal', 'items', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'oil_heavy', 'note'];
 
 export function parsePaste(text: string): PasteResult {
-  const res: PasteResult = { meals: [], labs: [], errors: [] };
+  const res: PasteResult = { meals: [], labs: [], weights: [], errors: [] };
   const found = blocks(text);
-  if (!found.length) res.errors.push('No #meal or #labs block found.');
+  if (!found.length) res.errors.push('No #meal, #labs or #weight block found.');
   for (const b of found) {
+    if (b.tag === 'weight') {
+      for (const l of b.lines) {
+        const w = parseWeightLine(l);
+        if (typeof w === 'string') res.errors.push(w);
+        else if (w) res.weights.push(w);
+      }
+      continue;
+    }
     const { map, rest } = kv(b.lines);
     if (b.tag === 'meal') {
       if (!map.items) {
@@ -150,6 +187,18 @@ export function pasteToRecords(p: PasteResult, deviceId: string, nowAt: string, 
       data: l.data
     });
   }
+  for (const w of p.weights) {
+    out.push({
+      id: contentId('body', `${w.at}|${w.data.kg}|${w.data.fatPct ?? ''}`),
+      kind: 'body',
+      day: dayOf(w.at),
+      at: w.at,
+      updatedAt: now,
+      deviceId,
+      source: 'paste',
+      data: w.data
+    });
+  }
   return out;
 }
 
@@ -161,7 +210,12 @@ export interface PastePlanItem {
 
 /** What a paste would add: every block with a flag for ones already logged. */
 export async function planPaste(
-  db: { records: { bulkGet(ids: string[]): Promise<(HealthRecord | undefined)[]> } },
+  db: {
+    records: {
+      bulkGet(ids: string[]): Promise<(HealthRecord | undefined)[]>;
+      where(index: string): { equals(key: unknown): { toArray(): Promise<HealthRecord[]> } };
+    };
+  },
   p: PasteResult,
   deviceId: string,
   nowAt: string,
@@ -169,13 +223,28 @@ export async function planPaste(
 ): Promise<PastePlanItem[]> {
   const recs = pasteToRecords(p, deviceId, nowAt, now);
   const existing = await db.records.bulkGet(recs.map((r) => r.id));
-  return recs.map((rec, i) => ({ rec, exists: !!existing[i] && !existing[i]!.deleted }));
+  const seen = new Set<string>();
+  const out: PastePlanItem[] = [];
+  for (const [i, rec] of recs.entries()) {
+    let exists = !!existing[i] && !existing[i]!.deleted;
+    // A weigh-in typed in by hand has a random id: also match the same weight on the same day.
+    if (!exists && rec.kind === 'body') {
+      const kg = (rec.data as BodyData).kg;
+      const sameDay = await db.records.where('[kind+day]').equals(['body', rec.day]).toArray();
+      exists = sameDay.some((r) => !r.deleted && Math.abs(((r.data as BodyData).kg ?? -1) - (kg ?? -2)) < 0.05);
+    }
+    if (seen.has(rec.id)) continue; // the same line pasted twice
+    seen.add(rec.id);
+    out.push({ rec, exists });
+  }
+  return out;
 }
 
-/** "2 meals and 1 lab result set" */
-export function describeCounts(meals: number, labs: number): string {
+/** "2 meals, 1 lab result set and 30 weigh-ins" */
+export function describeCounts(meals: number, labs: number, weights = 0): string {
   const parts = [];
   if (meals) parts.push(`${meals} ${meals === 1 ? 'meal' : 'meals'}`);
   if (labs) parts.push(`${labs} lab result ${labs === 1 ? 'set' : 'sets'}`);
-  return parts.join(' and ');
+  if (weights) parts.push(`${weights} ${weights === 1 ? 'weigh-in' : 'weigh-ins'}`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? '');
 }

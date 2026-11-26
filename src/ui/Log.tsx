@@ -176,17 +176,18 @@ function PasteSheet({ onClose, deviceId, nowAt, today }: { onClose: () => void; 
   const fresh = plan.filter((i) => !i.exists);
   const freshMeals = fresh.filter((i) => i.rec.kind === 'meal').length;
   const freshLabs = fresh.filter((i) => i.rec.kind === 'lab').length;
+  const freshWeights = fresh.filter((i) => i.rec.kind === 'body').length;
   async function save() {
     await db.saveLocal(fresh.map((i) => i.rec));
     scheduleSync();
-    toast({ text: `Saved ${describeCounts(freshMeals, freshLabs)}` });
+    toast({ text: `Saved ${describeCounts(freshMeals, freshLabs, freshWeights)}` });
     onClose();
   }
   const dayLabel = (d: string) => (d === today ? 'Today' : d === addDays(today, -1) ? 'Yesterday' : shortDay(d));
   return (
     <Sheet title="Paste from Claude" onClose={onClose}>
       <p className="mb-2 text-sm text-steel">
-        Paste one or more #meal or #labs blocks. Each meal keeps its own date and time, and meals already in the app are skipped.
+        Paste one or more #meal, #labs or #weight blocks. Everything keeps its own date and time, and anything already in the app is skipped.
       </p>
       <textarea
         data-testid="paste-box"
@@ -212,7 +213,12 @@ function PasteSheet({ onClose, deviceId, nowAt, today }: { onClose: () => void; 
                   <span className="cond font-semibold text-ink">{clock(rec.at)}</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  {m ? (
+                  {rec.kind === 'body' ? (
+                    <>
+                      Weight: {(rec.data as BodyData).kg} kg
+                      {(rec.data as BodyData).fatPct != null && <span className="text-steel">, {(rec.data as BodyData).fatPct}% fat</span>}
+                    </>
+                  ) : m ? (
                     <>
                       {m.meal[0].toUpperCase() + m.meal.slice(1)}: {m.items}
                       {m.kcal != null && <span className="text-steel">, {m.kcal} kcal</span>}
@@ -233,7 +239,7 @@ function PasteSheet({ onClose, deviceId, nowAt, today }: { onClose: () => void; 
         </ul>
       )}
       <button className="btn mt-4 w-full" disabled={!fresh.length} onClick={() => void save()}>
-        {!parsed || !plan.length ? 'Save' : fresh.length ? `Save ${describeCounts(freshMeals, freshLabs).replace(/^(\d+) /, '$1 new ')}` : 'Nothing new to save'}
+        {!parsed || !plan.length ? 'Save' : fresh.length ? `Save ${describeCounts(freshMeals, freshLabs, freshWeights).replace(/^(\d+) /, '$1 new ')}` : 'Nothing new to save'}
       </button>
     </Sheet>
   );
@@ -458,9 +464,9 @@ export function Log() {
         </button>
         <button className="rounded-2xl border border-dial-rule p-3.5 text-left active:bg-dial-raised" onClick={() => setSheet('paste')}>
           <p className="title flex items-center gap-2 text-base">
-            <GlyphIcon lane="meal" /> Meal / labs
+            <GlyphIcon lane="meal" /> Paste
           </p>
-          <p className="meta">Paste one or more from Claude</p>
+          <p className="meta">Meals, labs or weigh-ins from Claude</p>
         </button>
       </div>
 
