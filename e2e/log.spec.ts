@@ -62,7 +62,7 @@ test('quick logging: water, undo, coffee shots, stool details, supplements, alco
   await expect(log(page)).toContainText('72.5 kg, 18% fat');
 
   // Paste a meal (no time = now) and labs (stored on their own date)
-  await page.getByRole('button', { name: /Meal \/ labs/ }).click();
+  await page.getByRole('button', { name: /Paste.*Meals, labs or weigh-ins/ }).click();
   await page.getByTestId('paste-box').fill(`#meal v1
 meal: lunch
 items: rice; eggplant
@@ -244,7 +244,7 @@ items: eggs; toast
 kcal: 380
 ${extra}`;
 
-  await page.getByRole('button', { name: /Meal \/ labs/ }).click();
+  await page.getByRole('button', { name: /Paste.*Meals, labs or weigh-ins/ }).click();
   await page.getByTestId('paste-box').fill(meals());
   const preview = page.getByTestId('paste-preview');
   await expect(preview).toContainText('Yesterday');
@@ -255,7 +255,7 @@ ${extra}`;
   await expect(log(page)).not.toContainText('Dinner'); // filed under yesterday
 
   // Next time: paste the same two plus lunch
-  await page.getByRole('button', { name: /Meal \/ labs/ }).click();
+  await page.getByRole('button', { name: /Paste.*Meals, labs or weigh-ins/ }).click();
   await page.getByTestId('paste-box').fill(meals('\n#meal v1\ntime: 2026-11-08 13:05\nmeal: lunch\nitems: rice; tofu\nkcal: 700'));
   await expect(preview.getByText('Already logged')).toHaveCount(2);
   await page.getByRole('button', { name: 'Save 1 new meal' }).click();
@@ -263,13 +263,21 @@ ${extra}`;
   await expect(log(page)).toContainText('Lunch');
 
   // Same paste a third time: nothing new
-  await page.getByRole('button', { name: /Meal \/ labs/ }).click();
+  await page.getByRole('button', { name: /Paste.*Meals, labs or weigh-ins/ }).click();
   await page.getByTestId('paste-box').fill(meals());
   await expect(page.getByRole('button', { name: 'Nothing new to save' })).toBeDisabled();
   await page.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('button', { name: 'Previous day' }).click();
   await expect(log(page)).toContainText('Dinner');
+
+  // A list of weigh-ins goes in the same box; each lands on its own day
+  await page.getByRole('button', { name: /Paste.*Meals, labs or weigh-ins/ }).click();
+  await page.getByTestId('paste-box').fill('#weight v1\n2026-11-06 07:50 | 72.4 | 18.5\n2026-11-07 | 72,1 kg');
+  await expect(preview).toContainText('Weight: 72.4 kg, 18.5% fat');
+  await page.getByRole('button', { name: 'Save 2 new weigh-ins' }).click();
+  await expect(toast(page)).toContainText('Saved 2 weigh-ins');
+  await expect(log(page)).toContainText('72.1 kg');
 });
 
 test('symptoms: log, add strength and note, see them in the summary and in Copy for Claude', async ({ page, context }) => {

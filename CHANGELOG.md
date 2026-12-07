@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.0 — Paste a list of weigh-ins (2026-11-26)
+
+- The paste box (Log → Paste, formerly "Meal / labs") takes a `#weight v1` block: one weigh-in
+  per line, `2026-09-03 08:12 | 72.4 | 18.5` (kg, then optional body fat %). Dates without a time
+  are filed at 08:00; decimal commas, "kg"/"%" and tabs are fine. Impossible dates, times and
+  weights are listed instead of saved.
+- Weigh-ins already in the app are skipped, including ones typed in by hand (same day, same weight).
+
 ## v0.6.0 — Morning and night check-ins (2026-11-10)
 
 - Morning check-in (04:00–12:00) on the Log screen: woke up rested, slept through the night,

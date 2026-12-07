@@ -270,5 +270,50 @@ kcal: 380`;
   it('describes counts in plain words', () => {
     expect(describeCounts(1, 0)).toBe('1 meal');
     expect(describeCounts(2, 1)).toBe('2 meals and 1 lab result set');
+    expect(describeCounts(2, 1, 30)).toBe('2 meals, 1 lab result set and 30 weigh-ins');
+    expect(describeCounts(0, 0, 1)).toBe('1 weigh-in');
+  });
+});
+
+describe('pasting a list of weigh-ins', async () => {
+  const { planPaste } = await import('../src/lib/paste');
+  const { logBody } = await import('../src/lib/log');
+
+  it('reads the formats a pasted list comes in', () => {
+    const p = parsePaste(`#weight v1
+date | kg | fat %
+2026-09-03 08:12 | 72.4 | 18.5
+2026/09/05 | 72,1 kg | 18,2%
+2026-09-07 07:55	71.9
+2026-09-08 07:50 71.8 kg
+2026-09-09 | 7.2
+2026-13-40 | 70`);
+    expect(p.weights).toEqual([
+      { at: '2026-09-03T08:12:00', data: { kg: 72.4, fatPct: 18.5 } },
+      { at: '2026-09-05T08:00:00', data: { kg: 72.1, fatPct: 18.2 } },
+      { at: '2026-09-07T07:55:00', data: { kg: 71.9, fatPct: null } },
+      { at: '2026-09-08T07:50:00', data: { kg: 71.8, fatPct: null } }
+    ]);
+    // 7.2 kg isn't a plausible weight, and month 13 isn't a date
+    expect(p.errors).toEqual([expect.stringContaining('2026-09-09 | 7.2'), `"2026-13-40" isn't a real date.`]);
+  });
+
+  it('skips weigh-ins already in the app, including ones typed in by hand, and repeats within the paste', async () => {
+    const db = freshDb();
+    await logBody(ctxAt(db, '2026-09-04T07:40:00', 1), 72.3, 18.4);
+    const text = `#weight v1
+2026-09-03 08:12 | 72.4 | 18.5
+2026-09-04 07:40 | 72.3 | 18.4
+2026-09-03 08:12 | 72.4 | 18.5`;
+    const first = await planPaste(db, parsePaste(text), 'phone', '2026-11-12T14:00:00', 2);
+    expect(first.map((i) => [i.rec.day, i.exists])).toEqual([
+      ['2026-09-03', false],
+      ['2026-09-04', true]
+    ]);
+    await db.saveLocal(first.filter((i) => !i.exists).map((i) => i.rec));
+    const again = await planPaste(db, parsePaste(text), 'phone', '2026-11-12T14:05:00', 3);
+    expect(again.every((i) => i.exists)).toBe(true);
+    const sept = await dayLog(db, '2026-09-03');
+    expect(sept[0]).toMatchObject({ kind: 'body', at: '2026-09-03T08:12:00', source: 'paste', data: { kg: 72.4, fatPct: 18.5 } });
   });
 });
