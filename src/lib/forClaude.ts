@@ -137,7 +137,13 @@ function watchLines(recs: HealthRecord[]): string[] {
   const of = <D,>(k: string) => recs.filter((r) => r.kind === k) as HealthRecord<D>[];
   const out: string[] = [];
   const steps = of<StepsData>('steps_daily')[0];
-  if (steps) out.push(`Steps: ${steps.data.steps.toLocaleString('en-US')}`);
+  if (steps) {
+    const extra = [
+      steps.data.distanceM != null && `${(steps.data.distanceM / 1000).toFixed(1)} km`,
+      steps.data.activeMin != null && `${steps.data.activeMin} min active`
+    ].filter(Boolean);
+    out.push(`Steps: ${steps.data.steps.toLocaleString('en-US')}${extra.length ? ` (${extra.join(', ')})` : ''}`);
+  }
   const hr = of<HourlyData>('hr_hourly');
   if (hr.length) {
     const avgs = hr.map((h) => h.data.avg);

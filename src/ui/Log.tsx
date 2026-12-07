@@ -15,7 +15,7 @@ import {
   supplementDoses,
   type Ctx
 } from '../lib/log';
-import type { BodyData, CoffeeData, HealthRecord, NicotineForm, SleepData, StoolData, SymptomData, WaterData } from '../lib/model';
+import type { BodyData, CoffeeData, HealthRecord, NicotineForm, SleepData, StepsData, StoolData, SymptomData, WaterData } from '../lib/model';
 import { describeCounts, parsePaste, planPaste, type PastePlanItem, type PasteResult } from '../lib/paste';
 import { loadPresets, type SupplementItem } from '../lib/presets';
 import { scheduleSync } from '../lib/syncClient';
@@ -272,6 +272,10 @@ export function Log() {
     const nights = (await db.records.where('[kind+day]').equals(['sleep', day]).toArray()).filter((r) => !r.deleted) as HealthRecord<SleepData>[];
     return nights.sort((a, b) => (b.data.durationMin ?? 0) - (a.data.durationMin ?? 0))[0];
   }, [day]);
+  const steps = useLiveQuery(async () => {
+    const r = await db.records.get(`samsung:steps_daily:${day}`);
+    return r && !r.deleted ? (r.data as StepsData) : undefined;
+  }, [day]);
   const lastBody = useLiveQuery(async () => {
     const all = (await db.records.where('kind').equals('body').toArray()).filter((r) => !r.deleted);
     return all.sort((a, b) => b.at.localeCompare(a.at))[0];
@@ -337,7 +341,7 @@ export function Log() {
       {day === today && <CheckinCards today={today} hour={Math.floor(hour)} deviceId={deviceId} />}
 
       <TopSwitch value={topStyle} onChange={(t) => void db.setSetting('topStyle', t)} />
-      <TodayTop style={topStyle} entries={entries} sleep={sleep} presets={presets} nowHours={nowH} day={day} />
+      <TodayTop style={topStyle} entries={entries} sleep={sleep} steps={steps} presets={presets} nowHours={nowH} day={day} />
 
       <Section title="Water" lane="water" {...timeProps('water')} aside={<span data-testid="water-total">{`${waterMl.toLocaleString()} / ${target.toLocaleString()} ml`}</span>}>
         <div className="relative mb-4 h-1.5 rounded-full bg-dial-rule">

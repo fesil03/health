@@ -50,6 +50,9 @@ export interface HourlyData {
 export interface StepsData {
   steps: number;
   distanceM: number | null;
+  /** From the watch bridge (Samsung's activity summary), when available */
+  activeMin?: number | null;
+  activeKcal?: number | null;
 }
 export interface Spo2Data {
   end: string;
