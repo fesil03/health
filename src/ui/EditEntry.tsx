@@ -13,6 +13,7 @@ import type {
   NicotineData,
   NicotineForm,
   NoteData,
+  SkincareData,
   StoolColor,
   StoolData,
   SupplementData,
@@ -76,6 +77,8 @@ export function describe(r: HealthRecord): { title: string; detail: string } {
       const d = r.data as CheckinData;
       return { title: d.type === 'morning' ? 'Morning check-in' : 'Night check-in', detail: describeCheckin(d) };
     }
+    case 'skincare':
+      return { title: (r.data as SkincareData).name, detail: 'Night skincare' };
     case 'symptom': {
       const d = r.data as SymptomData;
       return { title: d.name, detail: [d.severity && SEVERITY[d.severity], d.note].filter(Boolean).join(', ') || 'Tap to add how strong' };
@@ -165,7 +168,7 @@ export function EditEntry({ rec, deviceId, onClose }: { rec: HealthRecord; devic
   }
 
   const readOnly = rec.kind === 'lab';
-  const fixedTime = readOnly || rec.kind === 'checkin'; // a check-in belongs to its day
+  const fixedTime = readOnly || rec.kind === 'checkin' || rec.kind === 'skincare'; // these belong to their day (or night)
 
   return (
     <Sheet title={title} onClose={onClose}>

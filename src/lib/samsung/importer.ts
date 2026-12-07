@@ -63,5 +63,6 @@ export const KIND_LABELS: Record<Exclude<Kind, 'preset'>, string> = {
   lab: 'Lab results',
   note: 'Chart notes',
   symptom: 'Symptoms',
-  checkin: 'Check-ins'
+  checkin: 'Check-ins',
+  skincare: 'Night skincare'
 };

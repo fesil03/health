@@ -10,6 +10,7 @@ import {
   type AlcoholPreset,
   type CoffeePreset,
   type Presets as P,
+  type SkincareProduct,
   type SupplementItem,
   type WaterSettings
 } from '../lib/presets';
@@ -248,6 +249,66 @@ function WaterEditor({ deviceId }: { deviceId: string }) {
   );
 }
 
+function SkincareEditor({ deviceId }: { deviceId: string }) {
+  const [plan, setPlan, saved] = useDraft('skincare');
+  const toast = useToast();
+  if (!plan || !saved) return null;
+  const set = (i: number, c: Partial<SkincareProduct>) => setPlan({ ...plan, products: plan.products.map((x, j) => (j === i ? { ...x, ...c } : x)) });
+  const move = (i: number) => {
+    const products = [...plan.products];
+    [products[i - 1], products[i]] = [products[i], products[i - 1]];
+    setPlan({ ...plan, products });
+  };
+  const valid = plan.products.length > 0 && plan.products.every((x) => x.name.trim()) && !!plan.start;
+  return (
+    <details className="section" data-testid="skincare-presets">
+      <summary className="cursor-pointer font-semibold">Night skincare</summary>
+      <p className="mb-2 mt-2 text-xs text-steel-dim">
+        Used in turn, one per night, starting from the top. Tonight's product follows the last one you ticked, so a skipped night doesn't change the order.
+      </p>
+      <label className="mb-3 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={plan.active} onChange={(e) => setPlan({ ...plan, active: e.target.checked })} /> Show the skincare card
+      </label>
+      {plan.products.map((x, i) => (
+        <div key={x.id} className="mb-3 space-y-1.5 rounded-xl border border-dial-rule p-2">
+          <div className="grid grid-cols-[1fr_auto_auto] items-center gap-2">
+            <input className={cell} aria-label="Product name" value={x.name} onChange={(e) => set(i, { name: e.target.value })} />
+            <button className="px-2 text-steel-dim disabled:opacity-30" aria-label={`Move ${x.name} up`} disabled={i === 0} onClick={() => move(i)}>
+              ↑
+            </button>
+            <button
+              className="px-2 text-steel-dim"
+              aria-label={`Remove ${x.name}`}
+              onClick={() => setPlan({ ...plan, products: plan.products.filter((_, j) => j !== i) })}
+            >
+              ×
+            </button>
+          </div>
+          <input className={cell} aria-label={`How to apply ${x.name}`} placeholder="Where and how to apply it" value={x.how} onChange={(e) => set(i, { how: e.target.value })} />
+        </div>
+      ))}
+      <button
+        className="btn-ghost text-sm"
+        onClick={() => setPlan({ ...plan, products: [...plan.products, { id: `skin-${crypto.randomUUID().slice(0, 6)}`, name: 'New product', how: '' }] })}
+      >
+        + Add product
+      </button>
+      <label className="mt-3 block">
+        <span className="label">First night</span>
+        <input className={cell} type="date" value={plan.start} onChange={(e) => e.target.value && setPlan({ ...plan, start: e.target.value })} />
+      </label>
+      <SaveBar
+        dirty={valid && JSON.stringify(plan) !== JSON.stringify(saved)}
+        onSave={async () => {
+          await savePreset(db, deviceId, 'skincare', plan);
+          scheduleSync();
+          toast({ text: 'Skincare plan saved' });
+        }}
+      />
+    </details>
+  );
+}
+
 export function PresetEditors() {
   const deviceId = useDeviceId();
   if (!deviceId) return null;
@@ -256,6 +317,7 @@ export function PresetEditors() {
       <h2 className="px-1 pt-2 text-sm text-steel-dim">Presets (shared by all devices)</h2>
       <CoffeeEditor deviceId={deviceId} />
       <SupplementEditor deviceId={deviceId} />
+      <SkincareEditor deviceId={deviceId} />
       <SymptomEditor deviceId={deviceId} />
       <AlcoholEditor deviceId={deviceId} />
       <WaterEditor deviceId={deviceId} />

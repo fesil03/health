@@ -12,7 +12,7 @@ export type SamsungKind =
   | 'energy' // from the watch bridge
   | 'skin_temp'; // from the watch bridge
 
-export type LogKind = 'stool' | 'coffee' | 'alcohol' | 'nicotine' | 'body' | 'supplement' | 'meal' | 'lab' | 'note' | 'symptom' | 'checkin';
+export type LogKind = 'stool' | 'coffee' | 'alcohol' | 'nicotine' | 'body' | 'supplement' | 'meal' | 'lab' | 'note' | 'symptom' | 'checkin' | 'skincare';
 
 /** `water` comes from both Samsung and the app's taps. `preset` holds synced preset lists. */
 export type Kind = SamsungKind | LogKind | 'water' | 'preset';
@@ -141,6 +141,12 @@ export interface SymptomData {
   name: string;
   severity: Severity | null;
   note?: string;
+}
+
+/** One night-skincare product used on a night (see lib/skincare.ts). */
+export interface SkincareData {
+  productId: string;
+  name: string;
 }
 
 export interface MealData {

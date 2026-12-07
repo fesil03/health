@@ -39,12 +39,27 @@ export interface SymptomItem {
   name: string;
 }
 
+export interface SkincareProduct {
+  id: string;
+  name: string;
+  /** Where and how to apply it */
+  how: string;
+}
+
+/** Night products used in turn, one per night, from `start` on. */
+export interface SkincarePlan {
+  active: boolean;
+  products: SkincareProduct[];
+  start: string; // YYYY-MM-DD, first night
+}
+
 export interface Presets {
   coffee: CoffeePreset[];
   alcohol: AlcoholPreset[];
   supplements: SupplementItem[];
   symptoms: SymptomItem[];
   water: WaterSettings;
+  skincare: SkincarePlan;
 }
 
 export const MG_PER_SHOT = 64;
@@ -85,7 +100,16 @@ export const DEFAULT_PRESETS: Presets = {
     { id: 'low-mood', name: 'Low mood' },
     { id: 'anxious', name: 'Anxious' }
   ],
-  water: { targetMl: 2000, exerciseTargetMl: 2500, glassMl: 250, bottleMl: 350 }
+  water: { targetMl: 2000, exerciseTargetMl: 2500, glassMl: 250, bottleMl: 350 },
+  // Retinol on the face and retinal under the eyes, alternating nights, ongoing
+  skincare: {
+    active: true,
+    products: [
+      { id: 'cerave-retinol', name: 'CeraVe retinol', how: 'Face, avoiding the eye area' },
+      { id: 'ksecret-retinal', name: 'K-SECRET retinal cream', how: 'Under the eyes, away from the lashes' }
+    ],
+    start: '2026-12-07'
+  }
 };
 
 /** Grams of alcohol: volume × ABV × ethanol density. */

@@ -8,7 +8,8 @@ export const KIND_COLORS = {
   supplement: '#9FC79C',
   drink: '#D88EA2',
   sleep: '#4F6694',
-  symptom: '#B9A3E3'
+  symptom: '#B9A3E3',
+  skincare: '#E6D38A'
 };
 
 type Lane = keyof typeof KIND_COLORS;
@@ -34,6 +35,8 @@ export function Glyph({ lane, x = 0, y = 0, rot = 0 }: { lane: Lane; x?: number;
       return <rect transform={t} x={-6} y={-2.5} width={12} height={5} rx={2.5} fill={c} />;
     case 'symptom':
       return <path transform={t} d="M-3.4 -3.4 L3.4 3.4 M3.4 -3.4 L-3.4 3.4" stroke={c} strokeWidth={2.2} strokeLinecap="round" />;
+    case 'skincare': // an outlined drop
+      return <path transform={t} d="M0 -4.8 C2.6 -1.4 3.4 0 3.4 1.4 A3.4 3.4 0 0 1 -3.4 1.4 C-3.4 0 -2.6 -1.4 0 -4.8 Z" fill="none" stroke={c} strokeWidth={1.8} />;
   }
 }
 

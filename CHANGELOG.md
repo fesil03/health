@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.9.0 — Night skincare (2026-12-07)
+
+- New "Skincare tonight" card on Log, under Supplements: shows which product to use tonight and
+  how (CeraVe retinol on the face, avoiding the eyes; K-SECRET retinal under the eyes, away
+  from the lashes), with a tick to mark it done. Next night's product is shown below.
+- Products alternate A → B → A → B. Tonight's product follows the last one ticked, so a skipped
+  night doesn't break the order. Tapping the other product records that one instead; tapping a
+  ticked one unticks it. Until 04:00 the card still counts as the night before.
+- Ongoing, no end date. Settings → Presets → Night skincare changes the products, their order,
+  how to apply each and the first night. The plan syncs to every device.
+- One tick per night, the same on every device. Ticks show in the day log and in Copy for Claude.
+
 ## v0.8.0 — Activity: steps and distance (2026-11-26)
 
 - Home → Activity: today's steps so far, 7- and 30-day daily averages (today left out, days
