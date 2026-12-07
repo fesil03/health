@@ -64,7 +64,12 @@ describe('two-device sync', () => {
     await phone.saveLocal([rec('w1', 'phone', 100), rec('w2', 'phone', 100)]);
     const r1 = await sync(phone, store, kp, 'phone', 1);
     expect(r1.pushedFiles).toBe(1);
-    expect(store.files.get(devicePath('phone', '2026-11'))!.text).not.toContain('w1');
+    // Only scrambled text remotely. (Not "doesn't contain 'w1'": two characters turn up by chance
+    // in random base64 often enough to fail now and then, which is what happened on 10 Nov.)
+    const remote = store.files.get(devicePath('phone', '2026-11'))!.text;
+    expect(remote).not.toContain('"kind"');
+    expect(remote).not.toContain('"deviceId":"phone"');
+    expect(JSON.parse(remote)).toMatchObject({ v: 1, alg: 'A256GCM+gzip' });
 
     const r2 = await sync(mac, store, km, 'mac', 2);
     expect(r2).toMatchObject({ pulledFiles: 1, mergedRecords: 2, pushedFiles: 0 });
