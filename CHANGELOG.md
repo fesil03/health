@@ -7,9 +7,10 @@
   from the lashes), with a tick to mark it done. Next night's product is shown below.
 - Products alternate A → B → A → B. Tonight's product follows the last one ticked, so a skipped
   night doesn't break the order. Tapping the other product records that one instead; tapping a
-  ticked one unticks it. Until 04:00 the card still counts as the night before.
-- Ongoing, no end date. Settings → Presets → Night skincare changes the products, their order,
-  how to apply each and the first night. The plan syncs to every device.
+  ticked one unticks it. Until 04:00 it is still "tonight" (the evening before), on today's view and
+  the day before alike. Any earlier night can be ticked from its day.
+- Ongoing, no end date. Settings → Presets → Night skincare changes the products, their order
+  and how to apply each. The plan syncs to every device.
 - One tick per night, the same on every device. Ticks show in the day log and in Copy for Claude.
 
 ## v0.8.0 — Activity: steps and distance (2026-11-26)

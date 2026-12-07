@@ -435,7 +435,7 @@ export function Log() {
         <p className="meta">Tap again for another dose. To remove one, tap it in the day log below.</p>
       </Section>
 
-      <SkincareCard plan={presets.skincare} day={day} today={today} deviceId={deviceId} />
+      <SkincareCard plan={presets.skincare} day={day} deviceId={deviceId} />
 
       <Section title="Symptoms" lane="symptom" {...timeProps('symptoms')} aside={symptoms.length ? `${symptoms.length} today` : undefined}>
         <div className="flex flex-wrap gap-2">

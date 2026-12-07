@@ -46,11 +46,10 @@ export interface SkincareProduct {
   how: string;
 }
 
-/** Night products used in turn, one per night, from `start` on. */
+/** Night products used in turn, one per night. */
 export interface SkincarePlan {
   active: boolean;
   products: SkincareProduct[];
-  start: string; // YYYY-MM-DD, first night
 }
 
 export interface Presets {
@@ -107,8 +106,7 @@ export const DEFAULT_PRESETS: Presets = {
     products: [
       { id: 'cerave-retinol', name: 'CeraVe retinol', how: 'Face, avoiding the eye area' },
       { id: 'ksecret-retinal', name: 'K-SECRET retinal cream', how: 'Under the eyes, away from the lashes' }
-    ],
-    start: '2026-12-07'
+    ]
   }
 };
 

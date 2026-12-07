@@ -370,6 +370,24 @@ test('night skincare: tonight first, tick, next night alternates, swap and untic
   await card.getByRole('button', { name: 'CeraVe retinol, done' }).click();
   await expect(card.getByRole('button', { name: 'K-SECRET retinal cream, due tonight' })).toBeVisible();
 
+  // 01:19 the next morning: still tonight, on today's view and the day before alike
+  await page.clock.setFixedTime(new Date('2026-12-09T01:19:00+08:00'));
+  await page.reload();
+  await expect(card.getByRole('heading')).toHaveText('Skincare tonight');
+  await card.getByRole('button', { name: 'K-SECRET retinal cream, due tonight' }).click();
+  await expect(card.getByRole('button', { name: 'K-SECRET retinal cream, done' })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  await expect(card.getByRole('heading')).toHaveText('Skincare tonight');
+  await expect(card.getByRole('button', { name: 'K-SECRET retinal cream, done' })).toBeVisible();
+  // An earlier night can be ticked too
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  await expect(card.getByRole('heading')).toHaveText("Last night's skincare");
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  await expect(card.getByRole('heading')).toHaveText('Skincare, Sun 6 Dec');
+  await card.getByRole('button', { name: 'CeraVe retinol, due tonight' }).click();
+  await expect(card.getByRole('button', { name: 'CeraVe retinol, done' })).toBeVisible();
+  await expect(log(page)).toContainText('CeraVe retinol');
+
   // Plan editor is in Settings
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByTestId('skincare-presets').locator('summary').click();

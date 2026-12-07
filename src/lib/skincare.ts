@@ -33,8 +33,8 @@ const nextAfter = (products: SkincareProduct[], productId: string | undefined) =
 
 /** Works out tonight from the plan and every skincare record (deleted ones are ignored). */
 export function planNight(plan: SkincarePlan, recs: HealthRecord[], night: string): NightPlan | null {
-  if (!plan.active || !plan.products.length || night < plan.start) return null;
-  const used = (recs.filter((r) => r.kind === 'skincare' && !r.deleted && r.day >= plan.start) as HealthRecord<SkincareData>[]).sort((a, b) =>
+  if (!plan.active || !plan.products.length) return null;
+  const used = (recs.filter((r) => r.kind === 'skincare' && !r.deleted) as HealthRecord<SkincareData>[]).sort((a, b) =>
     a.day.localeCompare(b.day)
   );
   const before = used.filter((r) => r.day < night).at(-1);

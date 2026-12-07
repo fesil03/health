@@ -259,7 +259,7 @@ function SkincareEditor({ deviceId }: { deviceId: string }) {
     [products[i - 1], products[i]] = [products[i], products[i - 1]];
     setPlan({ ...plan, products });
   };
-  const valid = plan.products.length > 0 && plan.products.every((x) => x.name.trim()) && !!plan.start;
+  const valid = plan.products.length > 0 && plan.products.every((x) => x.name.trim());
   return (
     <details className="section" data-testid="skincare-presets">
       <summary className="cursor-pointer font-semibold">Night skincare</summary>
@@ -293,10 +293,6 @@ function SkincareEditor({ deviceId }: { deviceId: string }) {
       >
         + Add product
       </button>
-      <label className="mt-3 block">
-        <span className="label">First night</span>
-        <input className={cell} type="date" value={plan.start} onChange={(e) => e.target.value && setPlan({ ...plan, start: e.target.value })} />
-      </label>
       <SaveBar
         dirty={valid && JSON.stringify(plan) !== JSON.stringify(saved)}
         onSave={async () => {

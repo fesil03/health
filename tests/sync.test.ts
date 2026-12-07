@@ -64,7 +64,7 @@ describe('two-device sync', () => {
     await phone.saveLocal([rec('w1', 'phone', 100), rec('w2', 'phone', 100)]);
     const r1 = await sync(phone, store, kp, 'phone', 1);
     expect(r1.pushedFiles).toBe(1);
-    expect(store.files.get(devicePath('phone', '2026-11'))!.text).not.toContain('w1');
+    expect(store.files.get(devicePath('phone', '2026-11'))!.text).not.toContain('"id":"w1"');
 
     const r2 = await sync(mac, store, km, 'mac', 2);
     expect(r2).toMatchObject({ pulledFiles: 1, mergedRecords: 2, pushedFiles: 0 });

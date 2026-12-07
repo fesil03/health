@@ -183,9 +183,9 @@ export async function buildClaudeSummary(db: HealthDB, presets: Presets, opts: C
   const supps = presets.supplements.filter((s) => s.active);
   if (supps.length) lines.push(`Supplements I take: ${supps.map((s) => `${s.name} (${s.when})`).join(', ')}.`);
   const sk = presets.skincare;
-  if (sk.active && sk.products.length && opts.to >= sk.start)
+  if (sk.active && sk.products.length)
     lines.push(
-      `Night skincare (since ${sk.start}): ${sk.products.map((p) => `${p.name} (${p.how.toLowerCase()})`).join(', then ')}, one per night in turn.`
+      `Night skincare: ${sk.products.map((p) => `${p.name} (${p.how.toLowerCase()})`).join(', then ')}, one per night in turn.`
     );
   lines.push(`Daily water target: ${presets.water.targetMl.toLocaleString('en-US')} ml.`);
 

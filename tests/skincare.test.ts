@@ -70,18 +70,21 @@ describe('night skincare', () => {
     expect((await night(db, '2027-03-02')).due.id).toBe(B.id);
   });
 
-  it('starts at the plan start and can be turned off', () => {
-    expect(planNight(plan, [], '2026-12-06')).toBeNull();
+  it('works on any past night and can be turned off', async () => {
+    const db = freshDb();
+    expect(planNight(plan, [], '2026-11-30')!.due.id).toBe(A.id);
+    await tickSkincare(ctx(db, '2026-12-08T10:00:00'), '2026-12-05', B);
+    expect((await night(db, '2026-12-06')).due.id).toBe(A.id);
     expect(planNight({ ...plan, active: false }, [], '2026-12-07')).toBeNull();
   });
 
   it('syncs plan edits and shows in Copy for Claude', async () => {
     const db = freshDb();
-    await savePreset(db, 'phone', 'skincare', { ...plan, start: '2026-12-08' });
-    expect((await loadPresets(db)).skincare.start).toBe('2026-12-08');
+    await savePreset(db, 'phone', 'skincare', { ...plan, active: false });
+    expect((await loadPresets(db)).skincare.active).toBe(false);
     await tickSkincare(ctx(db, '2026-12-07T22:40:00'), '2026-12-07', A);
     const text = await buildClaudeSummary(db, DEFAULT_PRESETS, { from: '2026-12-07', to: '2026-12-07' });
-    expect(text).toContain('Night skincare (since 2026-12-07): CeraVe retinol (face, avoiding the eye area), then K-SECRET retinal cream');
+    expect(text).toContain('Night skincare: CeraVe retinol (face, avoiding the eye area), then K-SECRET retinal cream');
     expect(text).toContain('- 22:40 Night skincare: CeraVe retinol');
   });
 });

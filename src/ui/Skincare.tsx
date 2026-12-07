@@ -25,16 +25,19 @@ function Tick({ on }: { on: boolean }) {
 }
 
 /**
- * Tonight's skincare product, with a tick. Viewing today before 04:00 still shows last night.
+ * The skincare product for the viewed night, with a tick. Until 04:00 the night isn't over, so
+ * today's view and the day before both show tonight (the evening before).
  * Tapping another product records that one instead; tapping the ticked one unticks it.
  */
-export function SkincareCard({ plan, day, today, deviceId }: { plan: SkincarePlan; day: string; today: string; deviceId: string }) {
+export function SkincareCard({ plan, day, deviceId }: { plan: SkincarePlan; day: string; deviceId: string }) {
   const toast = useToast();
-  const night = day === today ? nightOf(nowNaive()) : day;
+  const tonight = nightOf(nowNaive());
+  // After midnight, today and yesterday both point at the night still in progress
+  const night = day >= tonight ? tonight : day;
   const p = useLiveQuery(async () => planNight(plan, await skincareRecords(db), night), [JSON.stringify(plan), night]);
   if (!p) return null;
 
-  const title = night === today ? 'Skincare tonight' : night === addDays(today, -1) ? "Last night's skincare" : `Skincare, ${shortDay(night)}`;
+  const title = night === tonight ? 'Skincare tonight' : night === addDays(tonight, -1) ? "Last night's skincare" : `Skincare, ${shortDay(night)}`;
   // The product due tonight first, then the others
   const rows = [p.due, ...plan.products.filter((x) => x.id !== p.due.id)];
 
