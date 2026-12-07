@@ -24,9 +24,6 @@ export interface NightPlan {
   done: HealthRecord<SkincareData> | null;
   /** Product due the next night, assuming tonight goes as ticked (or as due) */
   next: SkincareProduct;
-  /** Uses of each product from the plan's start to its end (or so far) */
-  counts: Map<string, number>;
-  ended: boolean;
 }
 
 const nextAfter = (products: SkincareProduct[], productId: string | undefined) => {
@@ -44,9 +41,7 @@ export function planNight(plan: SkincarePlan, recs: HealthRecord[], night: strin
   const due = nextAfter(plan.products, before?.data.productId);
   const done = used.find((r) => r.day === night) ?? null;
   const next = nextAfter(plan.products, done ? done.data.productId : due.id);
-  const counts = new Map(plan.products.map((p) => [p.id, 0]));
-  for (const r of used) if ((!plan.end || r.day <= plan.end) && counts.has(r.data.productId)) counts.set(r.data.productId, counts.get(r.data.productId)! + 1);
-  return { night, due, done, next, counts, ended: !!plan.end && night > plan.end };
+  return { night, due, done, next };
 }
 
 /** Ticks a product for a night, replacing whatever was ticked that night. */

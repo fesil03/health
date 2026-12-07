@@ -24,8 +24,6 @@ function Tick({ on }: { on: boolean }) {
   );
 }
 
-const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-
 /**
  * Tonight's skincare product, with a tick. Viewing today before 04:00 still shows last night.
  * Tapping another product records that one instead; tapping the ticked one unticks it.
@@ -37,7 +35,6 @@ export function SkincareCard({ plan, day, today, deviceId }: { plan: SkincarePla
   if (!p) return null;
 
   const title = night === today ? 'Skincare tonight' : night === addDays(today, -1) ? "Last night's skincare" : `Skincare, ${shortDay(night)}`;
-  const count = (x: SkincareProduct) => `${p.counts.get(x.id)}${plan.perProduct ? `/${plan.perProduct}` : ''}`;
   // The product due tonight first, then the others
   const rows = [p.due, ...plan.products.filter((x) => x.id !== p.due.id)];
 
@@ -82,18 +79,12 @@ export function SkincareCard({ plan, day, today, deviceId }: { plan: SkincarePla
                   {!dim && <span className="block text-sm text-steel">{x.how}</span>}
                   {dim && <span className="block text-xs text-steel-dim">Used this one instead? Tap it.</span>}
                 </span>
-                <span className="meta shrink-0 tabular-nums" title="Uses in this plan" data-testid={`skincare-count-${x.id}`}>
-                  {count(x)}
-                </span>
               </button>
             </li>
           );
         })}
       </ul>
-      <p className="meta mt-2.5">
-        {plan.products.length > 1 && <>Next night: {p.next.name}. </>}
-        {p.ended ? `The plan ended on ${short(plan.end!)}. Change it in Settings → Presets.` : plan.end ? `Plan runs to ${short(plan.end)}.` : null}
-      </p>
+      {plan.products.length > 1 && <p className="meta mt-2.5">Next night: {p.next.name}</p>}
     </section>
   );
 }

@@ -355,8 +355,6 @@ test('night skincare: tonight first, tick, next night alternates, swap and untic
   await expect(card).toContainText('Next night: K-SECRET retinal cream');
   await card.getByRole('button', { name: 'CeraVe retinol, due tonight' }).click();
   await expect(card.getByRole('button', { name: 'CeraVe retinol, done' })).toBeVisible();
-  await expect(page.getByTestId('skincare-count-cerave-retinol')).toHaveText('1/15');
-  await expect(page.getByTestId('skincare-count-ksecret-retinal')).toHaveText('0/15');
   await expect(log(page)).toContainText('Night skincare');
   await card.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/skincare-tonight.png' });
@@ -367,10 +365,10 @@ test('night skincare: tonight first, tick, next night alternates, swap and untic
   await expect(card.getByRole('button', { name: 'K-SECRET retinal cream, due tonight' })).toBeVisible();
   // Used the other one instead, then changed mind: untick
   await card.getByRole('button', { name: 'CeraVe retinol' }).click();
-  await expect(page.getByTestId('skincare-count-cerave-retinol')).toHaveText('2/15');
+  await expect(card.getByRole('button', { name: 'CeraVe retinol, done' })).toBeVisible();
+  await expect(card).toContainText('Next night: K-SECRET retinal cream');
   await card.getByRole('button', { name: 'CeraVe retinol, done' }).click();
-  await expect(page.getByTestId('skincare-count-cerave-retinol')).toHaveText('1/15');
-  await expect(page.getByTestId('skincare-count-ksecret-retinal')).toHaveText('0/15');
+  await expect(card.getByRole('button', { name: 'K-SECRET retinal cream, due tonight' })).toBeVisible();
 
   // Plan editor is in Settings
   await page.getByRole('button', { name: 'Settings' }).click();

@@ -8,11 +8,9 @@
 - Products alternate A → B → A → B. Tonight's product follows the last one ticked, so a skipped
   night doesn't break the order. Tapping the other product records that one instead; tapping a
   ticked one unticks it. Until 04:00 the card still counts as the night before.
-- Each product shows its uses in the plan (x/15). The plan runs 7 Dec – 5 Jan; after that the card
-  says so and keeps going until you change it in Settings → Presets → Night skincare (products,
-  order, how to apply, first and last night, uses of each). The plan syncs to every device.
-- One tick per night, the same on every device. Ticks show in the day log and in Copy for Claude,
-  along with the plan.
+- Ongoing, no end date. Settings → Presets → Night skincare changes the products, their order,
+  how to apply each and the first night. The plan syncs to every device.
+- One tick per night, the same on every device. Ticks show in the day log and in Copy for Claude.
 
 ## v0.8.0 — Activity: steps and distance (2026-11-26)
 

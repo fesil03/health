@@ -46,8 +46,6 @@ describe('night skincare', () => {
     await tickSkincare({ ...ctx(db, '2026-12-08T00:35:00', 2000), deviceId: 'mac' }, '2026-12-07', B);
     const n = await night(db, '2026-12-07');
     expect(n.done?.data.productId).toBe(B.id);
-    expect(n.counts.get(A.id)).toBe(0);
-    expect(n.counts.get(B.id)).toBe(1);
     expect((await dayLog(db, '2026-12-07')).filter((x) => x.kind === 'skincare')).toHaveLength(1);
   });
 
@@ -66,26 +64,24 @@ describe('night skincare', () => {
     expect(n.due.id).toBe(A.id);
   });
 
-  it('counts uses within the plan and says when it has ended', async () => {
+  it('keeps going with no end date', async () => {
     const db = freshDb();
-    await tickSkincare(ctx(db, '2026-12-06T22:00:00'), '2026-12-06', B); // before the plan: ignored
-    await tickSkincare(ctx(db, '2026-12-07T22:00:00'), '2026-12-07', A);
-    await tickSkincare(ctx(db, '2027-01-05T22:00:00'), '2027-01-05', B);
-    await tickSkincare(ctx(db, '2027-01-06T22:00:00'), '2027-01-06', A); // after the end: not counted
-    const n = await night(db, '2027-01-07');
-    expect(n.ended).toBe(true);
-    expect([n.counts.get(A.id), n.counts.get(B.id)]).toEqual([1, 1]);
+    await tickSkincare(ctx(db, '2027-03-01T22:00:00'), '2027-03-01', A);
+    expect((await night(db, '2027-03-02')).due.id).toBe(B.id);
+  });
+
+  it('starts at the plan start and can be turned off', () => {
     expect(planNight(plan, [], '2026-12-06')).toBeNull();
     expect(planNight({ ...plan, active: false }, [], '2026-12-07')).toBeNull();
   });
 
   it('syncs plan edits and shows in Copy for Claude', async () => {
     const db = freshDb();
-    await savePreset(db, 'phone', 'skincare', { ...plan, perProduct: 12 });
-    expect((await loadPresets(db)).skincare.perProduct).toBe(12);
+    await savePreset(db, 'phone', 'skincare', { ...plan, start: '2026-12-08' });
+    expect((await loadPresets(db)).skincare.start).toBe('2026-12-08');
     await tickSkincare(ctx(db, '2026-12-07T22:40:00'), '2026-12-07', A);
     const text = await buildClaudeSummary(db, DEFAULT_PRESETS, { from: '2026-12-07', to: '2026-12-07' });
-    expect(text).toContain('Night skincare plan (2026-12-07 to 2027-01-05): CeraVe retinol (face, avoiding the eye area), then K-SECRET retinal cream');
+    expect(text).toContain('Night skincare (since 2026-12-07): CeraVe retinol (face, avoiding the eye area), then K-SECRET retinal cream');
     expect(text).toContain('- 22:40 Night skincare: CeraVe retinol');
   });
 });

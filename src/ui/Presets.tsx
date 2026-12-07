@@ -259,7 +259,7 @@ function SkincareEditor({ deviceId }: { deviceId: string }) {
     [products[i - 1], products[i]] = [products[i], products[i - 1]];
     setPlan({ ...plan, products });
   };
-  const valid = plan.products.length > 0 && plan.products.every((x) => x.name.trim()) && !!plan.start && (!plan.end || plan.end >= plan.start);
+  const valid = plan.products.length > 0 && plan.products.every((x) => x.name.trim()) && !!plan.start;
   return (
     <details className="section" data-testid="skincare-presets">
       <summary className="cursor-pointer font-semibold">Night skincare</summary>
@@ -293,26 +293,10 @@ function SkincareEditor({ deviceId }: { deviceId: string }) {
       >
         + Add product
       </button>
-      <div className="mt-3 grid grid-cols-3 gap-3">
-        <label>
-          <span className="label">First night</span>
-          <input className={cell} type="date" value={plan.start} onChange={(e) => e.target.value && setPlan({ ...plan, start: e.target.value })} />
-        </label>
-        <label>
-          <span className="label">Last night</span>
-          <input className={cell} type="date" value={plan.end ?? ''} onChange={(e) => setPlan({ ...plan, end: e.target.value || null })} />
-        </label>
-        <label>
-          <span className="label">Uses of each</span>
-          <input
-            className={cell}
-            inputMode="numeric"
-            value={plan.perProduct ?? ''}
-            onChange={(e) => setPlan({ ...plan, perProduct: Number(e.target.value) || null })}
-          />
-        </label>
-      </div>
-      <p className="mt-1.5 text-xs text-steel-dim">Leave the last night empty to keep going with no end date.</p>
+      <label className="mt-3 block">
+        <span className="label">First night</span>
+        <input className={cell} type="date" value={plan.start} onChange={(e) => e.target.value && setPlan({ ...plan, start: e.target.value })} />
+      </label>
       <SaveBar
         dirty={valid && JSON.stringify(plan) !== JSON.stringify(saved)}
         onSave={async () => {

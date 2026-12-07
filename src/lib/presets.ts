@@ -46,13 +46,11 @@ export interface SkincareProduct {
   how: string;
 }
 
-/** Night products used in turn, one per night, between `start` and `end`. */
+/** Night products used in turn, one per night, from `start` on. */
 export interface SkincarePlan {
   active: boolean;
   products: SkincareProduct[];
   start: string; // YYYY-MM-DD, first night
-  end: string | null; // last night, inclusive; null = open-ended
-  perProduct: number | null; // target uses of each product in the plan
 }
 
 export interface Presets {
@@ -103,16 +101,14 @@ export const DEFAULT_PRESETS: Presets = {
     { id: 'anxious', name: 'Anxious' }
   ],
   water: { targetMl: 2000, exerciseTargetMl: 2500, glassMl: 250, bottleMl: 350 },
-  // Retinol on the face and retinal under the eyes, alternating nights, ~15 each over a month
+  // Retinol on the face and retinal under the eyes, alternating nights, ongoing
   skincare: {
     active: true,
     products: [
       { id: 'cerave-retinol', name: 'CeraVe retinol', how: 'Face, avoiding the eye area' },
       { id: 'ksecret-retinal', name: 'K-SECRET retinal cream', how: 'Under the eyes, away from the lashes' }
     ],
-    start: '2026-12-07',
-    end: '2027-01-05',
-    perProduct: 15
+    start: '2026-12-07'
   }
 };
 
