@@ -345,3 +345,35 @@ test('check-ins: morning questions, then the night one in the evening, editable 
   await expect(page.getByTestId('checkins')).toHaveCount(0);
   await expect(page.getByTestId('top-summary')).toContainText('No exercise, screen in bed: a lot (45 min or more).');
 });
+
+test('night skincare: tonight first, tick, next night alternates, swap and untick', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-07T22:40:00+08:00'));
+  await page.goto('./');
+  const card = page.getByTestId('skincare');
+  await expect(card.getByRole('heading')).toHaveText('Skincare tonight');
+  await expect(card).toContainText('Face, avoiding the eye area');
+  await expect(card).toContainText('Next night: K-SECRET retinal cream');
+  await card.getByRole('button', { name: 'CeraVe retinol, due tonight' }).click();
+  await expect(card.getByRole('button', { name: 'CeraVe retinol, done' })).toBeVisible();
+  await expect(page.getByTestId('skincare-count-cerave-retinol')).toHaveText('1/15');
+  await expect(page.getByTestId('skincare-count-ksecret-retinal')).toHaveText('0/15');
+  await expect(log(page)).toContainText('Night skincare');
+  await card.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/skincare-tonight.png' });
+
+  // Next evening: the other one is due
+  await page.clock.setFixedTime(new Date('2026-12-08T21:30:00+08:00'));
+  await page.reload();
+  await expect(card.getByRole('button', { name: 'K-SECRET retinal cream, due tonight' })).toBeVisible();
+  // Used the other one instead, then changed mind: untick
+  await card.getByRole('button', { name: 'CeraVe retinol' }).click();
+  await expect(page.getByTestId('skincare-count-cerave-retinol')).toHaveText('2/15');
+  await card.getByRole('button', { name: 'CeraVe retinol, done' }).click();
+  await expect(page.getByTestId('skincare-count-cerave-retinol')).toHaveText('1/15');
+  await expect(page.getByTestId('skincare-count-ksecret-retinal')).toHaveText('0/15');
+
+  // Plan editor is in Settings
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByTestId('skincare-presets').locator('summary').click();
+  await expect(page.getByRole('textbox', { name: 'Product name' }).first()).toHaveValue('CeraVe retinol');
+});

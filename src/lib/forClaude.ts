@@ -13,6 +13,7 @@ import type {
   MealData,
   NicotineData,
   NoteData,
+  SkincareData,
   SleepData,
   SleepStageData,
   Spo2Data,
@@ -74,6 +75,8 @@ function eventLine(r: HealthRecord): string | null {
       return mealLine(r.data as MealData);
     case 'supplement':
       return `Supplement: ${(r.data as SupplementData).name}`;
+    case 'skincare':
+      return `Night skincare: ${(r.data as SkincareData).name}`;
     case 'symptom': {
       const d = r.data as SymptomData;
       return `SYMPTOM: ${d.name}${d.severity ? ` (${SEVERITY[d.severity]})` : ''}${d.note ? `; note: ${d.note}` : ''}`;
@@ -179,6 +182,11 @@ export async function buildClaudeSummary(db: HealthDB, presets: Presets, opts: C
   lines.push(`My health log from Vitals, ${range}. Times are local.`);
   const supps = presets.supplements.filter((s) => s.active);
   if (supps.length) lines.push(`Supplements I take: ${supps.map((s) => `${s.name} (${s.when})`).join(', ')}.`);
+  const sk = presets.skincare;
+  if (sk.active && sk.products.length && opts.to >= sk.start && (!sk.end || opts.from <= sk.end))
+    lines.push(
+      `Night skincare plan${sk.end ? ` (${sk.start} to ${sk.end})` : ` (from ${sk.start})`}: ${sk.products.map((p) => `${p.name} (${p.how.toLowerCase()})`).join(', then ')}, one per night in turn.`
+    );
   lines.push(`Daily water target: ${presets.water.targetMl.toLocaleString('en-US')} ml.`);
 
   for (let day = opts.from; day <= opts.to; day = addDays(day, 1)) {

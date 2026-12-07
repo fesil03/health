@@ -22,6 +22,7 @@ import { scheduleSync } from '../lib/syncClient';
 import { addDays, nowNaive, resolveLogTime, todayLocal, type LogWhen } from '../lib/time';
 import { GlyphIcon } from './Glyphs';
 import { CheckinCards } from './CheckinCard';
+import { SkincareCard } from './Skincare';
 import { DEFAULT_TOP, TodayTop, TopSwitch, type TopStyle } from './TodayTop';
 import { describe, EditEntry } from './EditEntry';
 import { clock, shortDay } from './format';
@@ -35,7 +36,8 @@ const LANE_OF: Record<string, Parameters<typeof GlyphIcon>[0]['lane'] | undefine
   supplement: 'supplement',
   alcohol: 'drink',
   nicotine: 'drink',
-  symptom: 'symptom'
+  symptom: 'symptom',
+  skincare: 'skincare'
 };
 
 const whenLabel = (w: LogWhen) =>
@@ -432,6 +434,8 @@ export function Log() {
         ))}
         <p className="meta">Tap again for another dose. To remove one, tap it in the day log below.</p>
       </Section>
+
+      <SkincareCard plan={presets.skincare} day={day} today={today} deviceId={deviceId} />
 
       <Section title="Symptoms" lane="symptom" {...timeProps('symptoms')} aside={symptoms.length ? `${symptoms.length} today` : undefined}>
         <div className="flex flex-wrap gap-2">
