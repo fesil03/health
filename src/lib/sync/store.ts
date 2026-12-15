@@ -10,8 +10,8 @@ export interface RemoteStore {
   list(): Promise<RemoteFile[]>;
   /** File text by blob sha. */
   read(file: RemoteFile): Promise<string>;
-  /** Writes several files in one commit; returns the new blob sha per path. */
-  write(files: { path: string; text: string }[], message: string): Promise<Record<string, string>>;
+  /** Writes several files (and deletes `remove`) in one commit; returns the new blob sha per written path. */
+  write(files: { path: string; text: string }[], message: string, remove?: string[]): Promise<Record<string, string>>;
 }
 
 /** Git's blob sha, so MemoryStore behaves like GitHub. */
@@ -36,8 +36,9 @@ export class MemoryStore implements RemoteStore {
     if (!f || f.sha !== file.sha) throw new Error(`missing ${file.path}`);
     return f.text;
   }
-  async write(files: { path: string; text: string }[]) {
+  async write(files: { path: string; text: string }[], _message?: string, remove: string[] = []) {
     const out: Record<string, string> = {};
+    for (const path of remove) this.files.delete(path);
     for (const f of files) {
       const sha = await blobSha(f.text);
       this.files.set(f.path, { text: f.text, sha });

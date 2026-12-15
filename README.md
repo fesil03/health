@@ -25,6 +25,21 @@ Live: https://fesil03.github.io/health/ · Spec: "Health Dashboard — Build Spe
 3. First device: choose the passphrase (save it in your password manager).
    Other devices: enter the same passphrase.
 
+## Meals from Claude (inbox)
+
+Claude logs meals in the chat and drops them in `inbox/` of the data repo; the app imports them
+on its next sync and deletes the files. The first sync creates `inbox/key.json`: a public key
+(in the clear) and its private key, locked with the passphrase. Claude encrypts with the public key:
+
+```bash
+npx vite-node tools/inbox-send.ts <clone of health-data> <file with #meal blocks>
+# then commit and push the new inbox/*.enc file to health-data
+```
+
+Blocks are the same as the paste box's. `ref: <name>` gives a meal a stable id: a later block
+with the same ref replaces it, and `ref` + `delete: yes` removes it. Records keep the time Claude
+sent them as their edit time, so a change made in the app afterwards wins.
+
 ## Import Samsung Health
 
 Samsung Health → ☰ → Settings → Download personal data. Then Import → pick the ZIP or the CSVs.
