@@ -90,7 +90,7 @@ export class GitHubStore implements RemoteStore {
     return blob!.encoding === 'base64' ? fromB64(blob!.content) : blob!.content;
   }
 
-  async write(files: { path: string; text: string }[], message: string): Promise<Record<string, string>> {
+  async write(files: { path: string; text: string }[], message: string, remove: string[] = []): Promise<Record<string, string>> {
     const branch = await this.defaultBranch();
     let head = await this.head();
     if (!head) {
@@ -113,14 +113,23 @@ export class GitHubStore implements RemoteStore {
         body: JSON.stringify({ content: f.text, encoding: 'utf-8' })
       });
       out[f.path] = blob!.sha;
-      entries.push({ path: f.path, mode: '100644', type: 'blob', sha: blob!.sha });
+      entries.push({ path: f.path, mode: '100644', type: 'blob', sha: blob!.sha as string | null });
     }
     // One commit for the whole sync. Retry if another device pushed in between.
     for (let attempt = 0; attempt < 3; attempt++) {
       const commit = await this.api<{ tree: { sha: string } }>(`/git/commits/${head}`);
+      // sha: null deletes a path (imported inbox files). Only ask for ones still there:
+      // another device may have deleted them already.
+      let deletes: typeof entries = [];
+      if (remove.length) {
+        const base = await this.api<{ tree: { path: string }[] }>(`/git/trees/${commit!.tree.sha}?recursive=1`);
+        const present = new Set(base!.tree.map((t) => t.path));
+        deletes = remove.filter((p) => present.has(p)).map((path) => ({ path, mode: '100644', type: 'blob', sha: null }));
+      }
+      if (!entries.length && !deletes.length) return out;
       const tree = await this.api<{ sha: string }>('/git/trees', {
         method: 'POST',
-        body: JSON.stringify({ base_tree: commit!.tree.sha, tree: entries })
+        body: JSON.stringify({ base_tree: commit!.tree.sha, tree: [...entries, ...deletes] })
       });
       const next = await this.api<{ sha: string }>('/git/commits', {
         method: 'POST',

@@ -157,6 +157,25 @@ describe('GitHubStore', () => {
     const trees = calls.filter((c) => c.url === '/git/trees');
     expect(trees.map((c) => (c.body as { base_tree: string }).base_tree)).toEqual(['tree1', 'tree2']);
   });
+
+  it('deletes files in the same commit, skipping ones another device already deleted', async () => {
+    const { fn, calls } = fakeGitHub({
+      'GET ': () => [200, { default_branch: 'main', private: true }],
+      'GET /git/ref/heads/main': () => [200, { object: { sha: 'head1' } }],
+      'GET /git/commits/head1': () => [200, { tree: { sha: 'tree1' } }],
+      'GET /git/trees/tree1?recursive=1': () => [200, { tree: [{ path: 'inbox/a.enc' }, { path: 'meta.json' }] }],
+      'POST /git/blobs': () => [201, { sha: 'blob1' }],
+      'POST /git/trees': () => [201, { sha: 'newtree' }],
+      'POST /git/commits': () => [201, { sha: 'c1' }],
+      'PATCH /git/refs/heads/main': () => [200, {}]
+    });
+    await new GitHubStore(cfg, fn).write([{ path: 'devices/a/2026-12.enc', text: 'x' }], 'sync', ['inbox/a.enc', 'inbox/gone.enc']);
+    const tree = calls.find((c) => c.method === 'POST' && c.url === '/git/trees')!.body as { tree: { path: string; sha: string | null }[] };
+    expect(tree.tree).toEqual([
+      { path: 'devices/a/2026-12.enc', mode: '100644', type: 'blob', sha: 'blob1' },
+      { path: 'inbox/a.enc', mode: '100644', type: 'blob', sha: null }
+    ]);
+  });
 });
 
 describe('watch bridge files', () => {

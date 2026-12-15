@@ -1,5 +1,6 @@
 import { checkVerifier, deriveKey, DEFAULT_ITERATIONS, makeVerifier, newSalt, openJson, sealJson } from '../crypto';
 import type { HealthDB } from '../db';
+import { createInboxKey, INBOX_FILE_RE, INBOX_KEY_PATH, inboxChanges, loadInboxKey, openInbox, type InboxMessage } from '../inbox';
 import type { HealthRecord } from '../model';
 import { monthOf } from '../time';
 import type { RemoteStore } from './store';
@@ -69,6 +70,8 @@ export interface SyncReport {
   pulledFiles: number;
   mergedRecords: number;
   pushedFiles: number;
+  /** What came in from the Claude inbox this sync */
+  inbox: { meals: number; labs: number; weights: number; removed: number; errors: string[] };
   at: number;
 }
 
@@ -79,7 +82,13 @@ export async function sync(
   deviceId: string,
   now = Date.now()
 ): Promise<SyncReport> {
-  const report: SyncReport = { pulledFiles: 0, mergedRecords: 0, pushedFiles: 0, at: now };
+  const report: SyncReport = {
+    pulledFiles: 0,
+    mergedRecords: 0,
+    pushedFiles: 0,
+    inbox: { meals: 0, labs: 0, weights: 0, removed: 0, errors: [] },
+    at: now
+  };
   const seen = await db.getSetting<Record<string, string>>('remoteShas', {});
   const remote = await store.list();
 
@@ -97,11 +106,15 @@ export async function sync(
     seen[f.path] = f.sha;
   }
 
-  // 2. Push this device's months that changed locally.
+  // 2. Import what Claude left in the inbox. Imported files are deleted in the same commit
+  //    as the push below, so if the push fails they are simply imported again next time.
+  const { extra, remove } = await importInbox(db, store, remote, key, deviceId, report);
+
+  // 3. Push this device's months that changed locally.
   const dirtyMap = await db.getSetting<Record<string, number>>('dirtyMonths', {});
   const dirty = Object.keys(dirtyMap).sort();
-  if (dirty.length) {
-    const mine = await db.records.where('deviceId').equals(deviceId).toArray();
+  if (dirty.length || extra.length || remove.length) {
+    const mine = dirty.length ? await db.records.where('deviceId').equals(deviceId).toArray() : [];
     const files = [];
     for (const month of dirty) {
       const path = devicePath(deviceId, month);
@@ -109,8 +122,10 @@ export async function sync(
       const payload: DeviceFile = { v: 1, deviceId, month, records };
       files.push({ path, text: await sealJson(key, payload, path) });
     }
-    const shas = await store.write(files, `Sync ${deviceId}: ${dirty.join(', ')}`);
+    const what = [dirty.join(', '), remove.length ? `inbox ${remove.length}` : '', extra.length ? 'inbox key' : ''].filter(Boolean);
+    const shas = await store.write([...files, ...extra], `Sync ${deviceId}: ${what.join('; ')}`, remove);
     Object.assign(seen, shas);
+    for (const path of remove) delete seen[path];
     report.pushedFiles = files.length;
     await db.clearPushed(dirtyMap);
   }
@@ -118,4 +133,53 @@ export async function sync(
   await db.setSetting('remoteShas', seen);
   await db.setSetting('lastSyncAt', now);
   return report;
+}
+
+/**
+ * Reads `inbox/*.enc`, saves what's new as local edits and returns the files to delete.
+ * Creates the inbox key the first time any device syncs.
+ */
+async function importInbox(
+  db: HealthDB,
+  store: RemoteStore,
+  remote: { path: string; sha: string }[],
+  key: CryptoKey,
+  deviceId: string,
+  report: SyncReport
+): Promise<{ extra: { path: string; text: string }[]; remove: string[] }> {
+  const keyFile = remote.find((f) => f.path === INBOX_KEY_PATH);
+  if (!keyFile) return { extra: [{ path: INBOX_KEY_PATH, text: (await createInboxKey(key)).text }], remove: [] };
+  const files = remote.filter((f) => INBOX_FILE_RE.test(f.path));
+  if (!files.length) return { extra: [], remove: [] };
+
+  const priv = await loadInboxKey(key, await store.read(keyFile));
+  const opened: { path: string; msg: InboxMessage }[] = [];
+  for (const f of files) {
+    try {
+      opened.push({ path: f.path, msg: await openInbox(priv, await store.read(f), f.path) });
+    } catch {
+      report.inbox.errors.push(`Couldn't open ${f.path}; it was left in the repo.`);
+    }
+  }
+  opened.sort((a, b) => a.msg.sentAt - b.msg.sentAt); // a correction lands after what it corrects
+
+  for (const { msg } of opened) {
+    const ch = inboxChanges(msg, deviceId);
+    const locals = await db.records.bulkGet(ch.records.map((r) => r.id));
+    // Same updatedAt = this message was already imported (here or on another device).
+    const fresh = ch.records.filter((r, i) => !locals[i] || r.updatedAt > locals[i]!.updatedAt);
+    const gone = (await db.records.bulkGet(ch.removeIds)).filter(
+      (r): r is NonNullable<typeof r> => !!r && !r.deleted && r.updatedAt < msg.sentAt
+    );
+    const tombstones = gone.map((r) => ({ ...r, deleted: true, updatedAt: msg.sentAt, deviceId }));
+    await db.saveLocal([...fresh, ...tombstones]);
+    for (const r of fresh) {
+      if (r.kind === 'meal') report.inbox.meals++;
+      else if (r.kind === 'lab') report.inbox.labs++;
+      else if (r.kind === 'body') report.inbox.weights++;
+    }
+    report.inbox.removed += tombstones.length;
+    report.inbox.errors.push(...ch.errors);
+  }
+  return { extra: [], remove: opened.map((o) => o.path) };
 }

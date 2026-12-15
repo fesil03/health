@@ -1,8 +1,9 @@
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import { describeInbox } from '../lib/inbox';
 import { getStatus, subscribe, type SyncStatus } from '../lib/syncClient';
 import { Home } from './Home';
 import { Import } from './Import';
-import { ToastHost } from './kit';
+import { ToastHost, useToast } from './kit';
 import { Log } from './Log';
 import { Settings } from './Settings';
 
@@ -38,6 +39,21 @@ function SyncPill() {
   );
 }
 
+/** Says so when a sync brought in meals Claude logged in the chat. */
+function InboxNotice() {
+  const s = useSyncStatus();
+  const toast = useToast();
+  const shown = useRef<SyncStatus['lastReport']>();
+  useEffect(() => {
+    const r = s.lastReport;
+    if (!r?.inbox || shown.current === r) return;
+    shown.current = r;
+    const text = describeInbox(r.inbox);
+    if (text) toast({ text });
+  }, [s.lastReport, toast]);
+  return null;
+}
+
 class ErrorBoundary extends Component<{ children: ReactNode }, { error?: Error }> {
   state: { error?: Error } = {};
   static getDerivedStateFromError(error: Error) {
@@ -62,6 +78,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('log');
   return (
     <ToastHost>
+    <InboxNotice />
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col">
       <header className="sticky top-0 z-10 flex items-center justify-between bg-dial/95 px-5 pb-2 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur">
         <h1 className="cond text-2xl font-bold tracking-[0.02em] text-lume">Vitals</h1>

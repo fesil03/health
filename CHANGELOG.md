@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.10.0 — Meals from Claude arrive on their own (2026-12-16)
+
+- Meals Claude logs in the chat now reach the app without copy and paste. Claude puts them in
+  an inbox in the data repo; the next sync on any unlocked device saves them and empties the inbox.
+  A notice says what came in ("From Claude: added 2 meals").
+- Encrypted like everything else. Claude never has the passphrase: the first sync makes a key
+  pair, publishes the public half in `inbox/key.json` and locks the private half with the
+  passphrase. Each inbox file can only be opened by your devices.
+- A meal can carry a `ref:` line. A later block with the same ref replaces it (a corrected time
+  or portion), and `delete: yes` removes it, so fixes no longer mean deleting before re-pasting.
+  Edits made in the app after Claude sent a meal are kept.
+- The paste box still works, and skips meals that came in through the inbox.
+
 ## v0.9.0 — Night skincare (2026-12-07)
 
 - New "Skincare tonight" card on Log, under Supplements: shows which product to use tonight and

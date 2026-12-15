@@ -5,6 +5,8 @@ import { dayOf } from './time';
 export interface ParsedMeal {
   at: string | null; // local naive; null = use "now"
   data: MealData;
+  /** Stable name for this meal (`ref:` line). A later block with the same ref replaces it. */
+  ref?: string;
 }
 export interface ParsedLabs {
   date: string;
@@ -18,6 +20,8 @@ export interface PasteResult {
   meals: ParsedMeal[];
   labs: ParsedLabs[];
   weights: ParsedWeight[];
+  /** Refs of meals to remove (`ref:` + `delete: yes`). Only the Claude inbox applies these. */
+  removals: string[];
   errors: string[];
 }
 
@@ -91,10 +95,14 @@ function kv(lines: string[]): { map: Record<string, string>; rest: string[] } {
   return { map, rest };
 }
 
-const MEAL_KEYS = ['time', 'meal', 'items', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'oil_heavy', 'note'];
+const MEAL_KEYS = ['time', 'meal', 'items', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'oil_heavy', 'note', 'ref', 'delete'];
+
+/** Id of a meal: from its ref when it has one, else from its time and items. */
+export const mealId = (at: string, items: string, ref?: string) =>
+  ref ? contentId('meal', `ref|${ref}`) : contentId('meal', `${at}|${items}`);
 
 export function parsePaste(text: string): PasteResult {
-  const res: PasteResult = { meals: [], labs: [], weights: [], errors: [] };
+  const res: PasteResult = { meals: [], labs: [], weights: [], removals: [], errors: [] };
   const found = blocks(text);
   if (!found.length) res.errors.push('No #meal, #labs or #weight block found.');
   for (const b of found) {
@@ -108,6 +116,11 @@ export function parsePaste(text: string): PasteResult {
     }
     const { map, rest } = kv(b.lines);
     if (b.tag === 'meal') {
+      if (yes(map.delete)) {
+        if (map.ref) res.removals.push(map.ref);
+        else res.errors.push('A #meal block with "delete: yes" needs a "ref" line.');
+        continue;
+      }
       if (!map.items) {
         res.errors.push('A #meal block has no "items" line.');
         continue;
@@ -128,7 +141,8 @@ export function parsePaste(text: string): PasteResult {
           fiberG: num(map.fiber_g),
           oilHeavy: yes(map.oil_heavy),
           ...(note ? { note } : {})
-        }
+        },
+        ...(map.ref ? { ref: map.ref } : {})
       });
     } else {
       const date = /(\d{4}-\d{2}-\d{2})/.exec(map.date ?? '')?.[1];
@@ -165,7 +179,7 @@ export function pasteToRecords(p: PasteResult, deviceId: string, nowAt: string, 
   for (const m of p.meals) {
     const at = m.at ?? nowAt;
     out.push({
-      id: contentId('meal', `${at}|${m.data.items}`),
+      id: mealId(at, m.data.items, m.ref),
       kind: 'meal',
       day: dayOf(at),
       at,

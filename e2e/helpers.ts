@@ -17,6 +17,14 @@ export class FakeGitHub {
   private files(): Record<string, string> {
     return this.head ? { ...this.trees.get(this.commits.get(this.head)!)! } : {};
   }
+  /** Commits a file as another writer would (e.g. Claude adding to the inbox). */
+  putFile(path: string, text: string) {
+    this.head = this.commit({ ...this.files(), [path]: this.addBlob(text) });
+  }
+  /** Path -> text of every file at the head. */
+  readAll(): Record<string, string> {
+    return Object.fromEntries(Object.entries(this.files()).map(([p, sha]) => [p, this.blobs.get(sha)!]));
+  }
   private commit(files: Record<string, string>) {
     const tree = this.sha(JSON.stringify(files));
     this.trees.set(tree, files);
@@ -41,7 +49,8 @@ export class FakeGitHub {
     if (method === 'GET' && (m = /^\/git\/trees\/(\w+)$/.exec(path)))
       return json(200, {
         truncated: false,
-        tree: Object.entries(this.trees.get(this.commits.get(m[1])!)!).map(([p, sha]) => ({ path: p, sha, type: 'blob' }))
+        // m[1] is a commit or a tree sha
+        tree: Object.entries(this.trees.get(this.commits.get(m[1]) ?? m[1])!).map(([p, sha]) => ({ path: p, sha, type: 'blob' }))
       });
     if (method === 'GET' && (m = /^\/git\/blobs\/(\w+)$/.exec(path)))
       return json(200, { encoding: 'base64', content: Buffer.from(this.blobs.get(m[1])!).toString('base64') });
@@ -54,7 +63,10 @@ export class FakeGitHub {
     if (method === 'POST' && path === '/git/blobs') return json(201, { sha: this.addBlob(body.content) });
     if (method === 'POST' && path === '/git/trees') {
       const files = { ...this.trees.get(body.base_tree)! };
-      for (const e of body.tree) files[e.path] = e.sha;
+      for (const e of body.tree) {
+        if (e.sha === null) delete files[e.path];
+        else files[e.path] = e.sha;
+      }
       const tree = this.sha(JSON.stringify(files));
       this.trees.set(tree, files);
       return json(201, { sha: tree });
